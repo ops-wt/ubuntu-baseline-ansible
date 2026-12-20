@@ -1,0 +1,23 @@
+---
+- name: Deploy System Monitoring (Prometheus Node Exporter)
+  hosts: lab_servers
+  become: yes
+
+  tasks:
+    - name: Install Prometheus Node Exporter
+      apt:
+        name: prometheus-node-exporter
+        state: present
+        update_cache: yes
+
+    - name: Allow port 9100 in UFW for monitoring metrics
+      ufw:
+        rule: allow
+        port: '9100'
+        proto: tcp
+
+    - name: Enable and start Node Exporter service
+      service:
+        name: prometheus-node-exporter
+        state: started
+        enabled: yes

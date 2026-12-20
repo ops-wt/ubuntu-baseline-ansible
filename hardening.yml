@@ -1,0 +1,51 @@
+---
+- name: Automated Linux Server Hardening
+  hosts: lab_servers
+  become: yes
+
+  tasks:
+    - name: Update apt cache and install security packages
+      apt:
+        update_cache: yes
+        name:
+          - ufw
+          - fail2ban
+          - unattended-upgrades
+        state: present
+
+    - name: Allow SSH traffic in UFW before enabling firewall
+      ufw:
+        rule: allow
+        name: OpenSSH
+
+    - name: Set default UFW incoming policy to deny and enable firewall
+      ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+
+    - name: Enable and start Fail2Ban service
+      service:
+        name: fail2ban
+        state: started
+        enabled: yes
+
+    - name: Disable root login over SSH
+      lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^#?PermitRootLogin'
+        line: 'PermitRootLogin no'
+      notify: Restart SSH
+
+    - name: Disable SSH password authentication (key-based only)
+      lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^#?PasswordAuthentication'
+        line: 'PasswordAuthentication no'
+      notify: Restart SSH
+
+  handlers:
+    - name: Restart SSH
+      service:
+        name: ssh
+        state: restarted
